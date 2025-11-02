@@ -1,0 +1,211 @@
+server:
+  port: 8080
+  servlet:
+    context-path: /api
+  tomcat:
+    max-http-form-post-size: 100MB
+    max-swallow-size: 100MB
+
+spring:
+  application:
+    name: cloud-control-nexus
+
+  # 数据库配置
+  datasource:
+    url: jdbc:postgresql://localhost:5432/cloud_control_nexus
+    username: nexus_user
+    password: nexus_password
+    driver-class-name: org.postgresql.Driver
+    # 数据库连接池配置 (HikariCP)
+    hikari:
+      # 连接池大小配置
+      maximum-pool-size: 20
+      minimum-idle: 5
+      # 连接超时配置
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      # 连接测试配置
+      connection-test-query: SELECT 1
+      validation-timeout: 5000
+      leak-detection-threshold: 60000
+      # 连接初始化配置
+      initialization-fail-timeout: 0
+      # 性能优化配置
+      auto-commit: true
+      connection-init-sql: SET application_name = 'CloudControlNexus'
+      # 数据库特殊配置
+      data-source-properties:
+        socketTimeout: 30
+        tcpKeepAlive: true
+        prepareThreshold: 5
+        preparedStatementCacheQueries: 256
+        preparedStatementCacheSize: 250
+        cachePrepStmts: true
+        useServerPrepStmts: true
+        useLocalSessionState: true
+        rewriteBatchedStatements: true
+        cacheResultSetMetadata: true
+        cacheServerConfiguration: true
+        elideSetAutoCommits: true
+        maintainTimeStats: false
+
+  # JPA配置
+  jpa:
+    # 数据库模式更新策略：validate验证、update更新、create创建、create-drop创建后删除
+    hibernate:
+      ddl-auto: validate
+    # 是否显示SQL语句
+    show-sql: false
+    # 是否格式化SQL语句
+    format-sql: true
+    # 数据库方言
+    database: postgresql
+    # 数据库平台
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    # 命名策略
+    naming:
+      physical-strategy: org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+      implicit-strategy: org.hibernate.boot.model.naming.ImplicitNamingStrategyLegacyJpaImpl
+    # JPA属性配置
+    properties:
+      hibernate:
+        # PostgreSQL方言
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        # 格式化SQL输出
+        format_sql: true
+        # 显示SQL注释
+        use_sql_comments: true
+        # 使用新的生成器映射
+        id:
+          new_generator_mappings: true
+        # 连接配置
+        connection:
+          provider_disables_autocommit: true
+          autocommit: false
+          release_mode: after_transaction
+        # 缓存配置
+        cache:
+          use_second_level_cache: false
+          use_query_cache: false
+        # 批量处理配置
+        order_inserts: true
+        order_updates: true
+        jdbc:
+          batch_size: 20
+          batch_versioned_data: true
+        # 事务配置
+        transaction:
+          flush_before_completion: true
+        # 性能优化配置
+        generate_statistics: false
+        use_entity_where_clause_for_collections: true
+        default_batch_fetch_size: 16
+        max_fetch_depth: 3
+        # PostgreSQL特定配置
+        temp:
+          use_jdbc_metadata_defaults: false
+    # 禁用打开会话视图模式（性能优化）
+    open-in-view: false
+
+  # Redis配置
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:${REDIS_HOST:redis}}
+      port: ${SPRING_DATA_REDIS_PORT:${REDIS_PORT:6379}}
+      password: ${SPRING_DATA_REDIS_PASSWORD:${REDIS_PASSWORD:}}
+      database: 0
+      timeout: 2000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: -1ms
+
+  # 文件上传配置
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+
+  # Flyway数据库迁移配置
+  flyway:
+    # 启用Flyway
+    enabled: true
+    # 基线迁移（当数据库中已存在表时使用）
+    baseline-on-migrate: true
+    # 迁移脚本位置
+    locations: classpath:db/migration
+    # 迁移时验证SQL脚本
+    validate-on-migrate: true
+    # 迁移脚本编码
+    encoding: UTF-8
+    # 迁移脚本文件名前缀
+    sql-migration-prefix: V
+    # 迁移脚本文件名分隔符
+    sql-migration-separator: __
+    # 迁移脚本文件后缀
+    sql-migration-suffixes: .sql
+    # 跳过默认迁移脚本
+    skip-default-callbacks: false
+    # 跳过默认连接
+    skip-default-resolvers: false
+    # 迁移时是否清理数据
+    clean-disabled: true
+    # 目标迁移版本
+    target: latest
+    # 是否忽略缺失的迁移
+    ignore-missing-migrations: false
+    # 是否忽略忽略的迁移
+    ignore-ignored-migrations: false
+    # 是否忽略未来迁移
+    ignore-future-migrations: true
+    # 连接配置
+    url: ${spring.datasource.url}
+    user: ${spring.datasource.username}
+    password: ${spring.datasource.password}
+    # PostgreSQL特定配置
+    schemas: public
+    # 表名配置
+    table: flyway_schema_history
+
+# JWT配置
+jwt:
+  secret: cloud-control-nexus-secret-key-2024
+  expiration: 86400000  # 24小时
+  refresh-expiration: 604800000  # 7天
+
+# 日志配置
+logging:
+  level:
+    com.cloudcontrol.nexus: DEBUG
+    org.springframework.security: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/cloud-control-nexus.log
+
+# 管理端点配置
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    export:
+      prometheus:
+        enabled: true
+
+# 应用信息
+info:
+  app:
+    name: ${spring.application.name}
+    version: 1.0.0
+    description: 智能终端云控制平台
