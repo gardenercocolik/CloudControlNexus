@@ -19,11 +19,13 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @EnableAsync
 @EntityScan(basePackages = {
     "com.cloudcontrol.nexus.modules.user.entity",
-    "com.cloudcontrol.nexus.modules.command.entity"
+    "com.cloudcontrol.nexus.modules.command.entity",
+    "com.cloudcontrol.nexus.modules.terminal.entity"
 })
 @EnableJpaRepositories(basePackages = {
     "com.cloudcontrol.nexus.modules.user.repository",
-    "com.cloudcontrol.nexus.modules.command.repository"
+    "com.cloudcontrol.nexus.modules.command.repository",
+    "com.cloudcontrol.nexus.modules.terminal.repository"
 })
 public class CloudControlNexusApplication {
 
