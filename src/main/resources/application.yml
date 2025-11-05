@@ -31,24 +31,9 @@ spring:
       leak-detection-threshold: 60000
       # 连接初始化配置
       initialization-fail-timeout: 0
-      # 性能优化配置
-      auto-commit: true
+      # 性能优化配置（关键：必须关闭auto-commit以支持JPA事务）
+      auto-commit: false
       connection-init-sql: SET application_name = 'CloudControlNexus'
-      # 数据库特殊配置
-      data-source-properties:
-        socketTimeout: 30
-        tcpKeepAlive: true
-        prepareThreshold: 5
-        preparedStatementCacheQueries: 256
-        preparedStatementCacheSize: 250
-        cachePrepStmts: true
-        useServerPrepStmts: true
-        useLocalSessionState: true
-        rewriteBatchedStatements: true
-        cacheResultSetMetadata: true
-        cacheServerConfiguration: true
-        elideSetAutoCommits: true
-        maintainTimeStats: false
 
   # JPA配置
   jpa:
@@ -79,10 +64,9 @@ spring:
         # 使用新的生成器映射
         id:
           new_generator_mappings: true
-        # 连接配置
+        # 连接配置（简化配置，避免冲突）
         connection:
-          provider_disables_autocommit: true
-          autocommit: false
+          provider_disables_autocommit: false
           release_mode: after_transaction
         # 缓存配置
         cache:

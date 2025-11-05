@@ -3,6 +3,7 @@ package com.cloudcontrol.nexus.modules.user.service.impl;
 import com.cloudcontrol.nexus.common.constant.Constants;
 import com.cloudcontrol.nexus.common.exception.BusinessException;
 import com.cloudcontrol.nexus.modules.user.entity.User;
+import com.cloudcontrol.nexus.modules.user.enums.UserStatus;
 import com.cloudcontrol.nexus.modules.user.repository.UserRepository;
 import com.cloudcontrol.nexus.modules.user.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +15,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -23,7 +25,6 @@ import java.util.Optional;
  * @author CloudControl
  */
 @Service
-@Transactional
 public class UserServiceImpl implements UserService {
 
     @Autowired
@@ -33,12 +34,13 @@ public class UserServiceImpl implements UserService {
     private PasswordEncoder passwordEncoder;
 
     @Override
-    @CacheEvict(value = {Constants.CACHE_USER_KEY + "*"}, allEntries = true)
+    @Transactional
+    // @CacheEvict(value = {Constants.CACHE_USER_KEY + "*"}, allEntries = true)  // 暂时禁用缓存
     public User createUser(User user) {
         if (existsByUsername(user.getUsername())) {
             throw new BusinessException(400, "用户名已存在");
         }
-        if (existsByEmail(user.getEmail())) {
+        if (user.getEmail() != null && !user.getEmail().isEmpty() && existsByEmail(user.getEmail())) {
             throw new BusinessException(400, "邮箱已存在");
         }
 
@@ -48,12 +50,19 @@ public class UserServiceImpl implements UserService {
         user.setAccountNonExpired(true);
         user.setAccountNonLocked(true);
         user.setCredentialsNonExpired(true);
+        
+        // 设置默认状态
+        if (user.getStatus() == null) {
+            user.setStatus(UserStatus.ACTIVE);
+        }
 
-        return userRepository.save(user);
+        User savedUser = userRepository.save(user);
+        return savedUser;
     }
 
     @Override
-    @CacheEvict(value = {Constants.CACHE_USER_KEY + "*"}, allEntries = true)
+    @Transactional
+    // @CacheEvict(value = {Constants.CACHE_USER_KEY + "*"}, allEntries = true)  // 暂时禁用缓存
     public User updateUser(Long id, User user) {
         User existingUser = findById(id)
                 .orElseThrow(() -> new BusinessException(404, "用户不存在"));
@@ -64,22 +73,28 @@ public class UserServiceImpl implements UserService {
         }
 
         // 检查邮箱是否被其他用户使用
-        if (!existingUser.getEmail().equals(user.getEmail()) && existsByEmail(user.getEmail())) {
+        if (user.getEmail() != null && !user.getEmail().isEmpty() 
+            && !user.getEmail().equals(existingUser.getEmail()) && existsByEmail(user.getEmail())) {
             throw new BusinessException(400, "邮箱已存在");
         }
 
+        // 更新字段
         existingUser.setUsername(user.getUsername());
-        existingUser.setEmail(user.getEmail());
-        existingUser.setFirstName(user.getFirstName());
-        existingUser.setLastName(user.getLastName());
-        existingUser.setPhone(user.getPhone());
-        existingUser.setRoles(user.getRoles());
+        if (user.getEmail() != null) {
+            existingUser.setEmail(user.getEmail());
+        }
+        existingUser.setNickname(user.getNickname());
+        existingUser.setRole(user.getRole());
+        existingUser.setStatus(user.getStatus());
+        existingUser.setTermId(user.getTermId());
+        existingUser.setAssignedSize(user.getAssignedSize());
 
         return userRepository.save(existingUser);
     }
 
     @Override
-    @CacheEvict(value = {Constants.CACHE_USER_KEY + "*"}, allEntries = true)
+    @Transactional
+    // @CacheEvict(value = {Constants.CACHE_USER_KEY + "*"}, allEntries = true)  // 暂时禁用缓存
     public void deleteUser(Long id) {
         if (!userRepository.existsById(id)) {
             throw new BusinessException(404, "用户不存在");
@@ -89,21 +104,21 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional(readOnly = true)
-    @Cacheable(value = Constants.CACHE_USER_KEY + "id", key = "#id")
+    // @Cacheable(value = Constants.CACHE_USER_KEY + "id", key = "#id")  // 暂时禁用缓存
     public Optional<User> findById(Long id) {
         return userRepository.findById(id);
     }
 
     @Override
     @Transactional(readOnly = true)
-    @Cacheable(value = Constants.CACHE_USER_KEY + "username", key = "#username")
+    // @Cacheable(value = Constants.CACHE_USER_KEY + "username", key = "#username")  // 暂时禁用缓存
     public Optional<User> findByUsername(String username) {
         return userRepository.findByUsername(username);
     }
 
     @Override
     @Transactional(readOnly = true)
-    @Cacheable(value = Constants.CACHE_USER_KEY + "email", key = "#email")
+    // @Cacheable(value = Constants.CACHE_USER_KEY + "email", key = "#email")  // 暂时禁用缓存
     public Optional<User> findByEmail(String email) {
         return userRepository.findByEmail(email);
     }
@@ -139,7 +154,8 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    @CacheEvict(value = {Constants.CACHE_USER_KEY + "*"}, allEntries = true)
+    @Transactional
+    // @CacheEvict(value = {Constants.CACHE_USER_KEY + "*"}, allEntries = true)  // 暂时禁用缓存
     public void resetPassword(Long id, String newPassword) {
         User user = findById(id)
                 .orElseThrow(() -> new BusinessException(404, "用户不存在"));
@@ -149,12 +165,33 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
-    @CacheEvict(value = {Constants.CACHE_USER_KEY + "*"}, allEntries = true)
+    @Transactional
+    // @CacheEvict(value = {Constants.CACHE_USER_KEY + "*"}, allEntries = true)  // 暂时禁用缓存
     public void toggleUserStatus(Long id) {
         User user = findById(id)
                 .orElseThrow(() -> new BusinessException(404, "用户不存在"));
 
         user.setEnabled(!user.getEnabled());
+        
+        // 如果禁用，设置状态为BANNED；如果启用，设置状态为ACTIVE
+        if (!user.getEnabled()) {
+            user.setStatus(UserStatus.BANNED);
+        } else {
+            user.setStatus(UserStatus.ACTIVE);
+        }
+        
+        userRepository.save(user);
+    }
+
+    /**
+     * 更新用户最后登录时间
+     */
+    @Transactional
+    // @CacheEvict(value = {Constants.CACHE_USER_KEY + "*"}, allEntries = true)  // 暂时禁用缓存
+    public void updateLastLogin(Long id) {
+        User user = findById(id)
+                .orElseThrow(() -> new BusinessException(404, "用户不存在"));
+        user.setLastLogin(LocalDateTime.now());
         userRepository.save(user);
     }
 }

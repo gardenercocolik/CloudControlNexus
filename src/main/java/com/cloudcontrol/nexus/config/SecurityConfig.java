@@ -81,11 +81,13 @@ public class SecurityConfig {
 
             // 配置授权规则
             .authorizeHttpRequests(authorize -> authorize
-                // 允许公开访问的端点
-                .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers("/api/public/**").permitAll()
+                // 允许公开访问的端点（注意：路径相对于context-path，不包含/api前缀）
+                .requestMatchers("/auth/**").permitAll()
+                .requestMatchers("/users/auth/**").permitAll()  // 用户注册和登录
+                .requestMatchers("/public/**").permitAll()
                 .requestMatchers("/actuator/**").permitAll()
                 .requestMatchers("/ws/**").permitAll()
+                .requestMatchers("/error").permitAll()  // 错误页面
 
                 // 静态资源
                 .requestMatchers("/static/**", "/css/**", "/js/**", "/images/**").permitAll()
