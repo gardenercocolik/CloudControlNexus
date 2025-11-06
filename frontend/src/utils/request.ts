@@ -6,8 +6,8 @@ import axios from 'axios';
 import type { AxiosInstance, AxiosRequestConfig, AxiosResponse, AxiosError } from 'axios';
 import { ElMessage } from 'element-plus';
 
-// API基础URL  
-const API_BASE_URL = 'http://localhost:8080/api';
+// API基础URL - 根据环境动态配置
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 /**
  * 创建axios实例
