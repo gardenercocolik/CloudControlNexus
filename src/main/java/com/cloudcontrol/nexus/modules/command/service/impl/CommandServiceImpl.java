@@ -6,6 +6,9 @@ import com.cloudcontrol.nexus.modules.command.enums.CommandStatus;
 import com.cloudcontrol.nexus.modules.command.enums.CommandType;
 import com.cloudcontrol.nexus.modules.command.repository.CommandRepository;
 import com.cloudcontrol.nexus.modules.command.service.CommandService;
+import com.cloudcontrol.nexus.modules.terminal.entity.Terminal;
+import com.cloudcontrol.nexus.modules.terminal.enums.TerminalStatus;
+import com.cloudcontrol.nexus.modules.terminal.service.TerminalService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +33,9 @@ public class CommandServiceImpl implements CommandService {
 
     @Autowired
     private CommandRepository commandRepository;
+
+    @Autowired
+    private TerminalService terminalService;
 
     @Override
     @Transactional
@@ -157,13 +163,23 @@ public class CommandServiceImpl implements CommandService {
             throw new BusinessException(400, "只能执行待执行状态的指令");
         }
 
+        // 标记为执行中
         command.markAsExecuting();
         
-        // TODO: 实际的指令执行逻辑（发送HTTP请求到终端）
-        logger.info("执行指令 ID={}, 终端ID={}, 类型={}", id, command.getTerminalId(), command.getCmdType());
+        logger.info("指令已发送到终端队列: ID={}, 终端ID={}, 类型={}", 
+                id, command.getTerminalId(), command.getCmdType());
+        
+        logger.info("等待终端执行并回调结果...");
+
+        // 注意：这里不直接更新终端状态
+        // 终端会通过 POST /terminals/callback/command-result 上报执行结果
+        // 届时再更新指令状态和终端状态
 
         return commandRepository.save(command);
     }
+
+    // 已删除executeCommandOnTerminal方法
+    // 现在使用异步回调模式，终端执行完成后主动上报结果
 
     @Override
     @Transactional
@@ -215,4 +231,3 @@ public class CommandServiceImpl implements CommandService {
         return commandRepository.countByTerminalId(terminalId);
     }
 }
-

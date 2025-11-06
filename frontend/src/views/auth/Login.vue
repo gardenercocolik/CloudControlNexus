@@ -44,7 +44,7 @@
       </el-form>
 
       <div class="login-footer">
-        <p>默认管理员账号：admin / 123456</p>
+        <p>默认管理员账号：dockeradmin / docker123456</p>
       </div>
     </div>
   </div>

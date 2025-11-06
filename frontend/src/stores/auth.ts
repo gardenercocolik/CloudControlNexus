@@ -9,7 +9,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isAuthenticated = computed(() => !!token.value)
 
-  const initializeAuth = () => {
+  const initialize = () => {
     const storedToken = localStorage.getItem('token')
     const storedRefreshToken = localStorage.getItem('refreshToken')
     const storedUser = localStorage.getItem('user')
@@ -24,12 +24,15 @@ export const useAuthStore = defineStore('auth', () => {
       user.value = JSON.parse(storedUser)
     }
   }
+  
+  // 保持旧方法名兼容性
+  const initializeAuth = initialize
 
   const login = async (usernameOrEmail: string, password: string) => {
     try {
       const response = await axios.post('/users/auth/login', {
-        usernameOrEmail,
-        password
+        log: usernameOrEmail,  // 后端需要log字段
+        pwd: password          // 后端需要pwd字段
       })
 
       const { token: newToken, refreshToken: newRefreshToken, user: userData } = response.data.data
@@ -84,6 +87,7 @@ export const useAuthStore = defineStore('auth', () => {
     refreshToken,
     user,
     isAuthenticated,
+    initialize,
     initializeAuth,
     login,
     logout,

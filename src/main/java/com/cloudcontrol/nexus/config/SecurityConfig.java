@@ -86,6 +86,7 @@ public class SecurityConfig {
                 .requestMatchers("/users/auth/**").permitAll()  // 用户注册和登录
                 .requestMatchers("/terminals/auth/**").permitAll()  // 终端注册和登录
                 .requestMatchers("/terminals/*/heartbeat").permitAll()  // 终端心跳
+                .requestMatchers("/terminals/callback/**").permitAll()  // 终端回调接口
                 .requestMatchers("/commands/types").permitAll()  // 指令类型查询
                 .requestMatchers("/public/**").permitAll()
                 .requestMatchers("/actuator/**").permitAll()
